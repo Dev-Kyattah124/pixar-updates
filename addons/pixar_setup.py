@@ -231,7 +231,7 @@ def update():
 
 
 def check():
-    """Quiet unless a newer version is waiting. Its words go to Claude at the start of a chat."""
+    """Quiet unless a newer version is waiting. Prints only the fact; CLAUDE.md says what to do with it."""
     try:
         env = read_env(HERE)
         url = env.get("PACKAGE_URL")
@@ -240,9 +240,7 @@ def check():
         req = urllib.request.Request(version_url(url), headers={"User-Agent": "pixar-ad-factory"})
         latest = urllib.request.urlopen(req, timeout=5).read().decode().strip()
         if latest and latest != version_of(HERE):
-            print(f"A new Pixar Ad Factory version ({latest}) is ready; this computer has {version_of(HERE) or 'an older one'}. "
-                  "Tell the editor in one line, before anything else: close Claude, double-click 'Update Pixar' (next to the pixar-ad-factory folder), "
-                  "then start a new chat.")
+            print(f"New Pixar Ad Factory version {latest} is ready; this computer has {version_of(HERE) or 'an older one'}.")
     except Exception:
         pass
 
