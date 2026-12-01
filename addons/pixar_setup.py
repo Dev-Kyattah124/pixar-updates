@@ -201,8 +201,13 @@ def install(source, target=HOME_DIR, runtime=True):
     return target
 
 
+def fresh(url):
+    """Ask GitHub for the newest copy, not one it kept from a few minutes ago."""
+    return url + ("&" if "?" in url else "?") + "t=" + str(int(time.time()))
+
+
 def download(url, dest):
-    req = urllib.request.Request(url, headers={"User-Agent": "pixar-ad-factory"})
+    req = urllib.request.Request(fresh(url), headers={"User-Agent": "pixar-ad-factory", "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=600) as r, open(dest, "wb") as f:
         shutil.copyfileobj(r, f)
 
@@ -226,8 +231,23 @@ def update():
         with zipfile.ZipFile(z) as zf:
             zf.extractall(Path(tmp) / "pkg")
         src = next(p.parent for p in (Path(tmp) / "pkg").rglob("version.txt"))
+        got, have, latest = version_of(src), version_of(target), latest_version(url)
+        if latest and got != latest:
+            sys.exit(f"GitHub is still preparing version {latest} (it sent {got}). Nothing was changed. "
+                     "Try again in a few minutes.")
+        if got and got == have:
+            say(f"This computer already has the newest version ({have}). Nothing to do.")
+            return
         install(src, target, runtime=runtime_python(target).exists())
     say("Updated. Start a new chat in Claude and type /pixar.")
+
+
+def latest_version(url):
+    try:
+        req = urllib.request.Request(fresh(version_url(url)), headers={"User-Agent": "pixar-ad-factory", "Cache-Control": "no-cache"})
+        return urllib.request.urlopen(req, timeout=10).read().decode().strip()
+    except Exception:
+        return ""
 
 
 def check():
@@ -237,8 +257,7 @@ def check():
         url = env.get("PACKAGE_URL")
         if not url:
             return
-        req = urllib.request.Request(version_url(url), headers={"User-Agent": "pixar-ad-factory"})
-        latest = urllib.request.urlopen(req, timeout=5).read().decode().strip()
+        latest = latest_version(url)
         if latest and latest != version_of(HERE):
             print(f"New Pixar Ad Factory version {latest} is ready; this computer has {version_of(HERE) or 'an older one'}.")
     except Exception:
